@@ -1,6 +1,6 @@
 // Stores the app on the phone and always serves it from there.
 // After changing any file, raise the version so phones fetch the new copy.
-const CACHE = 'clock-timer-v2';
+const CACHE = 'clock-timer-v4';
 const FILES = ['./', 'index.html', 'manifest.json', 'icon.png'];
 self.addEventListener('install', e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting())));
