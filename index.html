@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Clock and timer</title>
-<meta name="claude:search" content="A full-screen desk clock and countdown timer for a small phone. The top half shows the current time with seconds and the date, the bottom half an adjustable timer with plus and minus buttons, presets, scrolling wheels for exact hours, minutes and seconds, start, pause and reset. Large white digits on black, with an orange timer half that drains as time runs out. Also: kitchen timer, bedside clock, desk clock.">
+<meta name="claude:search" content="A full-screen rally clock for a phone, laid out for landscape. One side shows the time with seconds, which can be adjusted to match an official clock; the other switches between a countdown timer and a due time that counts down and then shows how late you are in red. Slanted white digits on black and green with red and white stripes. Also: regularity rally clock, checkpoint countdown, stage timer, kitchen timer.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Clock">
@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <style>
 /* Plain CSS on purpose: must run in the Safari of iOS 9 and later */
-:root{color-scheme:dark;--bg:#000;--ink:#fff;--soft:#a9a9a9;--fill:#c43d00;--rest:#4a1800}
+:root{color-scheme:dark;--bg:#000;--ink:#fff;--soft:#a9a9a9;--fill:#00713d;--rest:#00331c}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.3 -apple-system,"Helvetica Neue",Arial,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:manipulation}
@@ -20,38 +20,53 @@ button{font:inherit;color:inherit;border:0;margin:0;padding:0;background:none;cu
 button:focus-visible{outline:3px solid #fff;outline-offset:-3px}
 main{display:flex;flex-direction:column;height:100%}
 section{flex:1 1 50%;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 12px}
-.digits{font-weight:700;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.digits{font-weight:700;font-style:italic;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <main>
 <style>
-#clock{font-size:26vw}
-#sec{font-size:.46em;color:var(--soft);margin-left:.2em}
+#clock{font-size:20vw}
 #date{color:var(--soft);font-size:18px;margin-top:8px}
+#adj{height:44px;padding:0 16px;margin-top:4px;color:var(--soft);font-size:16px}
+#adj.on{color:#fff}
 </style>
 <section aria-label="Current time">
-  <div class="digits" id="clock"><span id="hm">--:--</span><span id="sec"></span></div>
+  <div class="digits" id="clock"><span id="hm">--:--:--</span></div>
   <div id="date"><noscript>JavaScript is switched off. Turn it on in Settings, Safari, Advanced.</noscript></div>
+  <button id="adj">Adjust clock</button>
 </section>
 
 <style>
-#timer{background:var(--rest);flex-basis:58%}
-section:first-of-type{flex-basis:42%}
+#timer{background:var(--rest);flex-basis:56%;padding-top:44px}
+section:first-of-type{flex-basis:44%}
 #level{position:absolute;top:0;right:0;bottom:0;left:0;background:var(--fill);transform-origin:0 50%}
-#timer>*:not(#level){position:relative}
-#left{font-size:25vw}
+#left,.row{position:relative}
+#tabs{position:relative;display:flex;width:100%;max-width:460px;margin-bottom:8px}
+#tabs button{flex:1;height:44px;margin:0 4px;font-size:17px;font-weight:600;color:rgba(255,255,255,.75);border-bottom:3px solid rgba(255,255,255,.22);font-variant-numeric:tabular-nums;white-space:nowrap}
+#tabs .on{color:#fff;border-color:#fff}
+#tabs .alert{background:#d3121d;color:#fff}
+#label{position:relative;height:22px;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+#timer.due .tm,#timer.tm .due{display:none}
+#timer.late{background:#d3121d}
+#timer.late #level{display:none}
+#left{font-size:29vw}
 #left.long{font-size:20vw}
-.row{display:flex;width:100%;max-width:460px;margin-top:8px}
-.row button{flex:1;height:46px;border-radius:10px;background:rgba(0,0,0,.36);margin:0 3px;font-size:16px;white-space:nowrap}
+.row{display:flex;width:100%;max-width:460px;margin-top:16px}
+.row button{flex:1;height:58px;border-radius:6px;background:rgba(0,0,0,.32);margin:0 4px;font-size:18px;font-weight:600;white-space:nowrap;transform:skewX(-8deg)}
 .row button:active{background:rgba(0,0,0,.6)}
-.row #go,.row #run{flex:2;background:#fff;color:#000;font-weight:700}
-.row #go:active,.row #run:active{background:#ddd}
-#pick{display:none;position:absolute!important;top:0;right:0;bottom:0;left:0;background:var(--rest);flex-direction:column;align-items:center;justify-content:center;padding:8px 12px}
-#pick.open{display:flex}
+.row #go,.row #run,.row #dset,.row #sync,.row #adjok{flex:2;background:#fff;color:#0b1510;font-weight:700}
+.row #go:active,.row #run:active,.row #dset:active,.row #sync:active,.row #adjok:active{background:#cfd8d3}
+.stripes{position:absolute;pointer-events:none;z-index:2;top:0;left:0;width:100%;height:44px}
+.stripes.side{display:none;width:44px;height:100%}
+#pick,#fix{display:none;position:absolute;z-index:1;top:0;right:0;bottom:0;left:0;background:var(--rest);flex-direction:column;align-items:center;justify-content:center;padding:44px 12px 10px}
+#pick.open,#fix.open{display:flex}
+#pick.due #use{display:none}
+#fixv{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+#fix .row{margin-top:8px}#fix .row button{height:46px}
 #wheels{display:flex;position:relative;width:100%;max-width:460px;height:132px}
-#wheels::before{content:"";position:absolute;left:3px;right:3px;top:44px;height:44px;border-radius:10px;background:var(--fill)}
+#wheels::before{content:"";position:absolute;left:4px;right:4px;top:44px;height:44px;border-radius:6px;background:var(--fill)}
 .wheel{flex:1;position:relative;height:132px}
 .wheel ul{list-style:none;margin:0;padding:44px 0;height:132px;overflow-y:scroll;-webkit-overflow-scrolling:touch;scroll-snap-type:y mandatory;touch-action:pan-y;scrollbar-width:none}
 .wheel ul::-webkit-scrollbar{display:none}
@@ -59,30 +74,43 @@ section:first-of-type{flex-basis:42%}
 .wheel li{height:44px;line-height:44px;padding-right:50%;text-align:right;font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;scroll-snap-align:center;cursor:pointer}
 .wheel span{position:absolute;left:50%;top:44px;line-height:46px;padding-left:7px;font-size:16px;pointer-events:none}
 #timer.done{animation:flash 1s steps(1) infinite}
-#timer.done #level{display:none}
-@keyframes flash{0%{background:#c43d00}50%{background:#4a1800}}
+#timer.done #level,#timer.done #set,#timer.done #reset,#timer.done #tabs{display:none}
+@keyframes flash{0%{background:#d3121d}50%{background:#4d0509}}
 @media (orientation:landscape){
-  #timer,section:first-of-type{flex-basis:50%}
   main{flex-direction:row}
-  #clock{font-size:13vw}#left{font-size:12.5vw}#left.long{font-size:11vw}
+  #timer{flex-basis:49%}section:first-of-type{flex-basis:51%}
+  #date.plain{display:none}
+  #clock{font-size:10.6vw}#left{font-size:14vw}#left.long{font-size:9.2vw}
   section{padding:8px}
-  .row button{height:44px;font-size:15px}.row{margin-top:6px}#left{margin-top:-2px}
+  #timer{padding:8px 8px 8px 44px}
+  #pick,#fix{padding:8px 8px 8px 44px}
+  #fix .row button{height:14vh;min-height:36px;max-height:54px}
+  .stripes{display:none}.stripes.side{display:block}
+  .row{margin-top:12px}.row button{height:54px;font-size:16px}
 }
-@media (orientation:portrait) and (min-width:560px){#clock{font-size:min(22vw,28vh)}#left{font-size:min(20vw,22vh)}#left.long{font-size:min(17vw,20vh)}}
+@media (orientation:portrait) and (max-height:480px){.row{margin-top:8px}#left{font-size:22vw}#tabs{margin-bottom:0}#timer,#pick,#fix{padding-top:30px}#timer{flex-basis:64%}section:first-of-type{flex-basis:36%}}
+@media (orientation:landscape) and (max-height:270px){#tabs{margin:0}#tabs button{height:38px}#left{font-size:12.5vw}.row{margin-top:4px}.row button{height:46px}#fix .row{margin-top:5px}}
+@media (orientation:portrait) and (min-width:560px){#clock{font-size:min(19vw,28vh)}#left{font-size:min(26vw,20vh)}#left.long{font-size:min(19vw,20vh)}}
 </style>
 <section id="timer" aria-label="Timer">
   <div id="level"></div>
-  <button class="digits" id="left" aria-label="Set exact time">5:00</button>
-  <div class="row" id="adjust">
-    <button id="m5" data-add="-300">−5 min</button><button id="m1" data-add="-60">−1</button><button id="p1" data-add="60">+1</button><button id="p5" data-add="300">+5 min</button>
-  </div>
-  <div class="row" id="presets">
-    <button id="set">Set time</button><button id="t10" data-set="600">10 min</button><button id="t30" data-set="1800">30 min</button><button id="t60" data-set="3600">1 h</button>
-  </div>
-  <div class="row"><button id="reset">Reset</button><button id="go">Start</button></div>
+  <svg class="stripes" viewBox="0 0 100 44" preserveAspectRatio="none" aria-hidden="true"><path fill="#000" d="M0 0H100V4L0 38z"/><path fill="#d3121d" d="M0 36L100 0V13L0 40z"/><path fill="#fff" d="M0 40L100 13V18L0 42z"/></svg>
+  <svg class="stripes side" viewBox="0 0 44 100" preserveAspectRatio="none" aria-hidden="true"><path fill="#000" d="M0 0H38L4 100H0z"/><path fill="#d3121d" d="M36 0H40L13 100H0z"/><path fill="#fff" d="M40 0H42L18 100H13z"/></svg>
+  <div id="tabs"><button id="ttm">Timer</button><button id="tdue">Due</button></div>
+  <button class="digits" id="left" aria-label="Set time">5:00</button>
+  <div id="label" class="due"></div>
+  <div class="row tm"><button id="set">Set</button><button id="reset">Reset</button><button id="go">Start</button></div>
+  <div class="row due"><button id="dclear">Clear</button><button id="dset">Set due time</button></div>
   <div id="pick" role="dialog" aria-label="Set timer">
     <div id="wheels"></div>
     <div class="row"><button id="cancel">Cancel</button><button id="use">Set</button><button id="run">Start</button></div>
+  </div>
+  <div id="fix" role="dialog" aria-label="Adjust clock to rally time">
+    <div id="fixv"></div>
+    <div class="row"><button data-off="-60000">−1 min</button><button data-off="-1000">−1 s</button><button data-off="-100">−0.1 s</button></div>
+    <div class="row"><button data-off="60000">+1 min</button><button data-off="1000">+1 s</button><button data-off="100">+0.1 s</button></div>
+    <div class="row"><button id="zero">Zero</button><button id="sync">Tap at full minute</button></div>
+    <div class="row"><button id="adjno">Cancel</button><button id="adjok">Done</button></div>
   </div>
 </section>
 </main>
@@ -90,7 +118,7 @@ section:first-of-type{flex-basis:42%}
 // If anything fails, show it on screen instead of a dead page
 window.onerror = function (msg, src, line) {
   var v = /OS ([0-9_]+)/.exec(navigator.userAgent);
-  document.getElementById('date').textContent = 'Error (iOS ' + (v ? v[1].replace(/_/g, '.') : '?') + ', line ' + line + '): ' + msg;
+  document.getElementById('date').className = ''; document.getElementById('date').textContent = 'Error (iOS ' + (v ? v[1].replace(/_/g, '.') : '?') + ', line ' + line + '): ' + msg;
 };
 </script>
 <script>
@@ -98,14 +126,20 @@ window.onerror = function (msg, src, line) {
 (function () {
   function $(id) { return document.getElementById(id); }
   function noop() {}
-  var MAX = 86399, KEY = 'clock-timer', ROW = 44;
+  var KEY = 'clock-timer', ROW = 44;
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   // total: chosen length in s; left: remaining ms when not running; end: finish timestamp when running
   var s = {total: 300, left: 300000, end: 0, done: false};
+  // Rally side. off: official time minus phone time in ms; due: target in rally time (ms), 0 = none;
+  // from: when it was set; view: 'tm' or 'due'
+  var r = {off: 0, due: 0, from: 0, view: 'tm'}, RKEY = 'clock-rally', offBefore = 0, pickDue = false, beeped = 0;
+  function okR(d) { return d && isFinite(d.off) && isFinite(d.due) && isFinite(d.from) && (d.view === 'tm' || d.view === 'due'); }
+  try { var oldR = JSON.parse(localStorage.getItem(RKEY)); if (okR(oldR)) r = oldR; } catch (e) {}
+  function rally() { return Date.now() + r.off; }
   function ok(d) { return d && isFinite(d.total) && isFinite(d.left) && isFinite(d.end); }
   try { var old = JSON.parse(localStorage.getItem(KEY)); if (ok(old)) s = old; } catch (e) {}
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(s)); localStorage.setItem(RKEY, JSON.stringify(r)); } catch (e) {} }
 
   var ac = null, beeps = 0, lastBeep = 0, lock = null;
   function tone(at, len, vol) {
@@ -129,17 +163,50 @@ window.onerror = function (msg, src, line) {
   function put(el, t) { if (el.textContent !== t) el.textContent = t; }
   function remain() { return s.end ? Math.max(0, s.end - Date.now()) : s.left; }
 
+  function hms(t) {
+    var h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60;
+    return h ? h + ':' + pad(m) + ':' + pad(t % 60) : m + ':' + pad(t % 60);
+  }
+  function clockText(d) { return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); }
+  function offText() {
+    var a = Math.round(Math.abs(r.off) / 100) / 10, m = Math.floor(a / 60);
+    if (!a) return '';
+    return (r.off < 0 ? '\u2212' : '+') + (m ? m + ' min ' : '') + (a - m * 60).toFixed(1) + ' s';
+  }
+  function cls(el, c) { if (el.className !== c) el.className = c; }
+  var lastScale = -1;
+
   function draw() {
-    var n = new Date();
-    put($('hm'), pad(n.getHours()) + ':' + pad(n.getMinutes()));
-    put($('sec'), pad(n.getSeconds()));
-    put($('date'), DAYS[n.getDay()] + ' ' + n.getDate() + ' ' + MONTHS[n.getMonth()]);
-    if (s.end && Date.now() >= s.end) { s.end = 0; s.left = 0; s.done = true; beeps = 0; closePick(); save(); }
-    var ms = remain(), t = Math.ceil(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60;
-    put($('left'), h ? h + ':' + pad(m) + ':' + pad(t % 60) : m + ':' + pad(t % 60));
-    $('left').className = 'digits' + (h ? ' long' : '');
-    $('level').style.transform = 'scaleX(' + (s.total ? Math.min(1, ms / (s.total * 1000)) : 0) + ')';
-    $('timer').className = s.done ? 'done' : '';
+    var now = rally(), n = new Date(now), o = offText();
+    put($('hm'), clockText(n));
+    if ($('date').textContent.indexOf('Error') !== 0) {
+      put($('date'), DAYS[n.getDay()] + ' ' + n.getDate() + ' ' + MONTHS[n.getMonth()]); cls($('date'), 'plain');
+    }
+    put($('adj'), o ? 'Rally time ' + o : 'Adjust clock'); cls($('adj'), o ? 'on' : '');
+    put($('fixv'), o ? 'Phone time ' + o : 'Same as phone time');
+
+    if (s.end && Date.now() >= s.end) {
+      s.end = 0; s.left = 0; s.done = true; beeps = 0; r.view = 'tm';
+      if (!pickDue) closePick();
+      save();
+    }
+    var ms = remain(), tText = hms(Math.ceil(ms / 1000));
+    // Before the due time round up, after it round down, so both change together with the clock
+    var gap = r.due - now, late = r.due && gap <= -1000;
+    var dText = !r.due ? '-:--' : gap > 0 ? hms(Math.ceil(gap / 1000)) : (late ? '+' : '') + hms(Math.floor(-gap / 1000));
+    if (r.due && gap <= 0 && gap > -1000 && beeped !== r.due) { beeped = r.due; beep(); }
+
+    var isDue = r.view === 'due', text = isDue ? dText : tText;
+    put($('left'), text);
+    cls($('left'), 'digits' + (text.length > 5 ? ' long' : ''));
+    $('left').setAttribute('aria-label', isDue ? 'Set due time' : 'Set timer');
+    put($('label'), !r.due ? 'No due time set' : (late ? 'Late for ' : 'Until ') + clockText(new Date(r.due)));
+    put($('ttm'), 'Timer' + (isDue && (s.end || s.left < s.total * 1000) ? ' ' + tText : '')); cls($('ttm'), isDue ? '' : 'on');
+    put($('tdue'), 'Due' + (!isDue && r.due ? ' ' + dText : '')); cls($('tdue'), isDue ? 'on' : late ? 'alert' : '');
+    var scale = isDue ? (r.due ? gap / Math.max(1, r.due - r.from) : 0) : s.total ? ms / (s.total * 1000) : 0;
+    scale = Math.round(Math.max(0, Math.min(1, scale)) * 1000) / 1000;
+    if (scale !== lastScale) { lastScale = scale; $('level').style.transform = 'scaleX(' + scale + ')'; }
+    cls($('timer'), isDue ? 'due' + (late ? ' late' : '') : 'tm' + (s.done ? ' done' : ''));
     put($('go'), s.done ? 'Stop' : s.end ? 'Pause' : s.left < s.total * 1000 ? 'Resume' : 'Start');
     // Sound for one minute, then keep flashing silently
     if (s.done && beeps < 60 && Date.now() - lastBeep >= 1000) { lastBeep = Date.now(); beeps++; beep(); }
@@ -169,13 +236,30 @@ window.onerror = function (msg, src, line) {
   }
   for (i = 0; i < 3; i++) settle(WHEELS[i]);
   function openPick() {
+    pickDue = r.view === 'due';
     var t = Math.ceil(remain() / 1000);
-    $('pick').className = 'open';
+    if (pickDue) {  // start from the current due time, or five minutes from now
+      var d = new Date(r.due || Math.ceil(rally() / 60000 + 5) * 60000);
+      t = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
+    }
+    put($('run'), pickDue ? 'Set' : 'Start');
+    $('pick').className = 'open' + (pickDue ? ' due' : '');
     $('wh').scrollTop = Math.floor(t / 3600) * ROW;
     $('wm').scrollTop = Math.floor(t / 60) % 60 * ROW;
     $('ws').scrollTop = t % 60 * ROW;
   }
-  function closePick() { $('pick').className = ''; }
+  function closePick() { $('pick').className = ''; pickDue = false; }
+  // The picked clock time counts as today, unless that is over an hour ago (then tomorrow)
+  function setDue(t) {
+    var now = rally(), d = new Date(now), day = 0;
+    d.setHours(Math.floor(t / 3600), Math.floor(t / 60) % 60, t % 60, 0);
+    if (d.getTime() < now - 3600000) day = 1; else if (d.getTime() > now + 82800000) day = -1;
+    if (day) d.setDate(d.getDate() + day);
+    r.due = d.getTime(); r.from = now; beeped = r.due <= now ? r.due : 0;
+  }
+  function closeFix() { $('fix').className = ''; }
+  // Official clock shows a full minute right now: move ours to the nearest one
+  function sync() { r.off = Math.round(rally() / 60000) * 60000 - Date.now(); unlock(); save(); draw(); }
   $('wheels').addEventListener('click', function (e) {
     if (e.target.tagName === 'LI') e.target.parentNode.scrollTop = +e.target.textContent * ROW;
   });
@@ -185,22 +269,23 @@ window.onerror = function (msg, src, line) {
   });
 
   function setTo(sec) { s = {total: sec, left: sec * 1000, end: 0, done: false}; }
-  function add(sec) {
-    if (s.done) setTo(0);
-    var was = remain(), now = Math.max(0, Math.min(MAX * 1000, was + sec * 1000));
-    if (!s.end && s.left === s.total * 1000) { setTo(Math.round(now / 1000)); return; }
-    if (s.end && now < 1000) return;       // never end a running timer by adjusting it
-    s.total = Math.max(1, Math.min(MAX, s.total + Math.round((now - was) / 1000)));
-    if (s.end) s.end += now - was; else s.left = now;
-  }
   function press() {
     var b = this;
     unlock(); awake();
-    if (b.getAttribute('data-add')) add(+b.getAttribute('data-add'));
-    else if (b.getAttribute('data-set')) setTo(+b.getAttribute('data-set'));
-    else if (b.id === 'set' || b.id === 'left') { if (s.done) setTo(s.total); openPick(); }
+    if (b.id === 'sync') return;           // handled on touch, see below
+    if (b.getAttribute('data-off')) r.off += +b.getAttribute('data-off');
+    else if (b.id === 'zero') r.off = 0;
+    else if (b.id === 'adj') { if (!$('fix').className) { closePick(); offBefore = r.off; $('fix').className = 'open'; } }
+    else if (b.id === 'adjok') closeFix();
+    else if (b.id === 'adjno') { r.off = offBefore; closeFix(); }
+    else if (b.id === 'ttm') r.view = 'tm';
+    else if (b.id === 'tdue') r.view = 'due';
+    else if (b.id === 'dclear') r.due = 0;
+    else if (b.id === 'left' && s.done && r.view === 'tm') setTo(s.total);
+    else if (b.id === 'set' || b.id === 'dset' || b.id === 'left') openPick();
     else if (b.id === 'cancel') closePick();
     else if (b.id === 'use') { setTo(picked()); closePick(); }
+    else if (b.id === 'run' && pickDue) { setDue(picked()); closePick(); }
     else if (b.id === 'run') { setTo(picked()); if (s.left) s.end = Date.now() + s.left; closePick(); }
     else if (b.id === 'reset') setTo(s.total || 300);
     else if (s.done) setTo(s.total);
@@ -210,11 +295,13 @@ window.onerror = function (msg, src, line) {
   }
   var buttons = document.querySelectorAll('button');
   for (i = 0; i < buttons.length; i++) buttons[i].addEventListener('click', press);
+  // React when the finger lands, not when it lifts
+  $('sync').addEventListener(window.PointerEvent ? 'pointerdown' : 'click', sync);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { awake(); draw(); } });
 
-  function start(d) { if (ok(d)) s = d; draw(); setInterval(draw, 200); awake(); }
+  function start(d) { if (d && ok(d.s) && okR(d.r)) { s = d.s; r = d.r; } draw(); setInterval(draw, 50); awake(); }
   var hot = window.claude && window.claude.hot;
-  if (hot && hot.snapshot) hot.snapshot(function () { return s; });
+  if (hot && hot.snapshot) hot.snapshot(function () { return {s: s, r: r}; });
   if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
 })();
 </script>
