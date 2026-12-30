@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Clock and timer</title>
-<meta name="claude:search" content="A full-screen rally clock for a phone, laid out for landscape and styled like a 1990s trip meter. A grey LCD with dark seven-segment digits shows the time with seconds, the due time at the next control and a large countdown; rubber keys below set and clear it. It stays calm during the due minute and turns orange-red once that minute has passed. Also a countdown timer and a clock adjustment. Also: regularity rally clock, checkpoint countdown, stage timer.">
+<meta name="claude:search" content="A full-screen rally clock for a phone, laid out for landscape and styled like a 1990s trip meter. A grey LCD with dark seven-segment digits shows the time with seconds, the due time at the next control and a large countdown; rubber keys below set and clear it. The due section flashes green during the due minute and the display turns orange-red once that minute has passed. Also a countdown timer and a clock adjustment. Also: regularity rally clock, checkpoint countdown, stage timer.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Clock">
@@ -26,6 +26,7 @@ main{position:relative;display:flex;flex-direction:column;height:100%}
 .key:active{border-bottom-width:2px;transform:translateY(3px)}
 .key.go{background:#00713d;border-color:#00371e}
 .key.no{background:#d3121d;border-color:#7d0a11}
+.key.checkin{background:#1fd06a;border-color:#0b7a3a;color:#06210f;animation:checkin 1s steps(1) infinite}
 .key.alert{background:var(--late);border-color:#a32a14;color:#1c0603}
 .seg{position:relative;flex:1}
 .seg svg{position:absolute;top:0;left:0;width:100%;height:100%}
@@ -40,6 +41,10 @@ main{position:relative;display:flex;flex-direction:column;height:100%}
 #lcd.late{background:var(--late)}
 #lcd.done{animation:flash 1s steps(1) infinite}
 @keyframes flash{0%{background:var(--late)}50%{background:var(--lcd)}}
+/* The due minute: right side green and flashing throughout, never back to plain grey until it is over */
+#panel{background:transparent}
+.checkin #panel{background:#1fd06a;animation:checkin 1s steps(1) infinite}
+@keyframes checkin{0%{background:#1fd06a}50%{background:#b4ffd2}}
 #now{flex:0 0 47%;display:flex;flex-direction:column;text-align:left;padding:10px 14px;border-right:3px solid var(--seg)}
 #panel{flex:1;display:flex;flex-direction:column}
 .line{display:flex;justify-content:space-between;align-items:center;flex:none}
@@ -49,12 +54,11 @@ main{position:relative;display:flex;flex-direction:column;height:100%}
 #target{height:100%}
 #count{flex:1;display:flex;flex-direction:column;padding:8px 14px 10px;width:100%;text-align:left}
 #state{align-self:flex-start;padding:1px 0;border-radius:3px}
-#state.now{background:var(--seg);color:var(--lcd);padding:1px 8px}
+#state.now{background:var(--seg);color:#fff;padding:3px 12px;font-size:24px}
 #left{width:100%;margin:6px 0}
 #bar{position:relative;height:12px;width:100%;flex:none;overflow:hidden}
-#bar i{position:absolute;top:0;left:0;bottom:0;width:100%;background:var(--seg);opacity:.1}
+#bar i{position:absolute;top:0;left:0;bottom:0;width:100%;background:repeating-linear-gradient(90deg,var(--seg) 0,var(--seg) 8px,transparent 8px,transparent 12px);opacity:.1}
 #bar i+i{opacity:1}
-#bar::after{content:"";position:absolute;top:0;left:0;right:-4px;bottom:0;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(100%/24 - 4px),var(--lcd) calc(100%/24 - 4px),var(--lcd) calc(100%/24))}
 .late #bar,.done #bar{visibility:hidden}
 </style>
 <div id="lcd">
@@ -239,7 +243,7 @@ window.onerror = function (msg, src, line) {
     // The whole due minute counts as on time; late starts with the next minute.
     var gap = r.due - now, inMinute = r.due && gap <= 0 && gap > -MIN, late = r.due && gap <= -MIN;
     var dText = !r.due ? '-:--' : gap > 0 ? hms(Math.ceil(gap / 1000)) : '+' + hms(Math.floor(-gap / 1000));
-    if (inMinute && gap > -1000 && beeped !== r.due) { beeped = r.due; beep(); }
+    if (inMinute && gap > -1000 && beeped !== r.due) { beeped = r.due; beep(); if (!s.done) r.view = 'due'; }
 
     var isDue = r.view === 'due', part;
     put($('what'), isDue ? 'Due at control' : 'Timer set to');
@@ -250,12 +254,12 @@ window.onerror = function (msg, src, line) {
     // During the due minute the bar shows what is left of that minute
     if (isDue) part = !r.due || late ? 0 : inMinute ? 1 + gap / MIN : gap / Math.max(1, r.due - r.from);
     else part = s.total ? ms / (s.total * 1000) : 0;
-    part = Math.ceil(Math.max(0, Math.min(1, part)) * 24) / 24 * 100 + '%';
+    part = Math.ceil(Math.max(0, Math.min(1, part)) * $('bar').clientWidth / 12) * 12 + 'px';  // whole blocks
     if ($('level').style.width !== part) $('level').style.width = part;
-    cls($('lcd'), isDue ? (late ? 'late' : '') : s.done ? 'done' : '');
+    cls($('lcd'), isDue ? (late ? 'late' : inMinute ? 'checkin' : '') : s.done ? 'done' : '');
     cls($('keys'), (isDue ? 'due' : 'tm') + (!isDue && s.done ? ' stop' : ''));
     put($('swap'), isDue ? 'Timer' + (s.end || s.left < s.total * 1000 ? ' ' + tText : '') : 'Due' + (r.due ? ' ' + dText : ''));
-    cls($('swap'), 'key' + (!isDue && late ? ' alert' : ''));
+    cls($('swap'), 'key' + (isDue ? '' : late ? ' alert' : inMinute ? ' checkin' : ''));
     put($('go'), s.done ? 'Stop' : s.end ? 'Pause' : s.left < s.total * 1000 ? 'Resume' : 'Start');
     // Sound for one minute, then keep flashing silently
     if (s.done && beeps < 60 && Date.now() - lastBeep >= 1000) { lastBeep = Date.now(); beeps++; beep(); }
