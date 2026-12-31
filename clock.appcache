@@ -1,5 +1,5 @@
 CACHE MANIFEST
-# v10 - offline storage for iOS before 11.3. Raise the version after changing any file.
+# v11 - offline storage for iOS before 11.3. Raise the version after changing any file.
 CACHE:
 index.html
 manifest.json
